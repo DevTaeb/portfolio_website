@@ -11,7 +11,7 @@ const TECH_OPTIONS = [
 export default function CreateProject() {
   const navigate = useNavigate()
 
-  const [form, setForm] = useState({
+  let [form, setForm] = useState({
     title: '',
     description: '',
     long_desc: '',
@@ -36,17 +36,29 @@ export default function CreateProject() {
   const handleSubmit = async (e) => {
     form.tech = selectedTech;
     e.preventDefault();
-    const response = await fetch(`/api/create-project/`,
+    setSaving(true);
+    const token = localStorage.getItem("token");
+    const response = await fetch('/api/projects/create',
       {
         method: "POST",
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'authorization': `Bearer ${token}` },
         body: JSON.stringify(form),
         credentials: 'include'
-      }).then(res => res.json());
-    setSaving(true)
+      });
+    if (response.status === 401) {
+      setSaving(false);
+      setSaved(false);
+      localStorage.clear("token");
+      navigate('/login')
+    }
+
     if (response.ok) {
-      setSaving(false); setSaved(true); navigate('/admin');
+      setSaving(false);
+      setSaved(true);
+      navigate('/admin');
+      form = setForm();
     } else {
+      setSaved(false);
       setSaved(false);
     }
   }

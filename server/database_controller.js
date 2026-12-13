@@ -6,7 +6,7 @@ import bcrypt from 'bcrypt';
 
 
 //Check and  create database if it does ot exist
-async function createDatabase() {
+export async function createDatabase() {
   const connection = await mysql.createConnection({
     host: 'localhost',
     user: 'root',
@@ -18,7 +18,7 @@ async function createDatabase() {
 createDatabase()
 
 //Setting up the pool for command execution.
-const pool = await mysql.createConnection({
+export const pool = await mysql.createConnection({
   host: 'localhost',
   user: 'root',
   password: '1993',
@@ -28,7 +28,7 @@ const pool = await mysql.createConnection({
 
 
 // Creating  schema for Admin
-async function createAdminTable() {
+export async function createAdminTable() {
   await pool.execute(`CREATE TABLE IF NOT EXISTS admin
   ( id  INT PRIMARY KEY AUTO_INCREMENT,
     email VARCHAR(255) UNIQUE,
@@ -38,7 +38,7 @@ async function createAdminTable() {
 }
 
 // Creating  schema for projects
-async function createProjectTable() {
+export async function createProjectTable() {
   await pool.execute(`CREATE TABLE IF NOT EXISTS projects
   (id  INT PRIMARY KEY AUTO_INCREMENT,
   title VARCHAR(255) NOT NULL,
@@ -56,7 +56,7 @@ async function createProjectTable() {
 }
 
 // Creating  schema for posts
-async function createPostTable() {
+export async function createPostTable() {
   await pool.execute(`CREATE TABLE IF NOT EXISTS posts
   (id INT PRIMARY KEY AUTO_INCREMENT,
   title VARCHAR(255) NOT NULL,
@@ -71,7 +71,7 @@ async function createPostTable() {
   )`)
 }
 
-async function createTables() {
+export async function createTables() {
   await createAdminTable();
   await createProjectTable();
   await createPostTable();
@@ -81,14 +81,12 @@ createTables();
 
 
 //Creates  admin  record if not exists
-async function createAdmin(email, password) {
+export async function createAdmin(email, password) {
   const query = `INSERT INTO admin (email, password) VALUES(?,?)`
   const hashedPassword = await bcrypt.hashSync(password, 10);
   const [response] = await pool.execute(query, [email, hashedPassword])
   return response.affectedRows > 0 ? { 'ok': true, 'insertId': response.insertId } : { 'ok': false }
 }
-
-// createAdmin('taeb4all@gmail.com', 'taiwohassan');
 
 // Function to Create Project
 export async function createProject(
@@ -104,8 +102,7 @@ export async function createProject(
   tech,
   views 
 ) {
-  console.log(title,description,long_desc,live_url,repo_url,year,status,featured,image_url,tech
-  )
+  // )
   const query = `INSERT INTO projects (
   title,
   description,
@@ -143,26 +140,30 @@ export async function getProjects() {
   const [projects] = await pool.query(query);
   return projects.length > 0 ? { 'ok': true, 'projects': projects } : { 'ok': false, 'message': 'no record found' }
 }
-
-export async function createPost(title, excerpt, content, coverImage, readTime, tags, published) {
+//Function to create post
+export async function createPost(title, excerpt, content, cover_image_url, read_time, tags, published) {
   const query = `
     INSERT INTO posts(title, excerpt, content, cover_image_url, read_time, tags, status)
     VALUES(?,?,?,?,?,?,?)
   `
-    const [response] = await pool.query(query, [title, excerpt, content, coverImage, readTime, tags, published]);
+    const [response] = await pool.query(query, [title, excerpt, content, cover_image_url, read_time, tags, published]);
     return response.affectedRows > 0 ? { 'ok': true, 'insertId': response.insertId } : { 'ok': false }
   }
-
+//Function to get post
 export async function getPosts() {
   const query = `SELECT * FROM posts`;
   const [posts] = await pool.query(query);
   return posts.length > 0 ? { 'ok': true, 'posts': posts } : { 'ok': false, 'message': 'no post found' }
 }
-
-export async function getAdmin(email) {
+//Function to get single admin
+export async function Login(email) {
   const [rows] = await pool.execute(`SELECT * FROM admin WHERE email = ? `, [email]);
   return rows[0];
 }
+
+
+
+
 
 
 // export async function updateBlog(id, views, readtime) {

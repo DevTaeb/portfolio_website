@@ -9,15 +9,15 @@ const TAG_OPTIONS = [
   'CRDTs', 'SQL', 'Edge Computing', 'Cost',
 ]
 
-export default function CreateBlog() {
+export default function CreatePost() {
   const navigate = useNavigate()
 
   let [form, setForm] = useState({
     title: '',
     excerpt: '',
     content: '',
-    coverImage: '',
-    readTime: '',
+    cover_image_url: '',
+    read_time: '',
     tags: [],
     published: false,
 
@@ -38,24 +38,25 @@ export default function CreateBlog() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    // setSaving(true)
-    const response = await fetch('/api/create-post/', {
+    const token = localStorage.getItem("token");
+    setSaving(true)
+    const response = await fetch('/api/posts/create', {
       method: "POST",
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', "authorization": `Bearer ${token}` },
       body: JSON.stringify(form),
       credentials: 'include'
     });
     if (response.ok) {
+      setSaving(false);
       setSaved(true);
-      setSaving(false)
       navigate('/admin')
+      form = setForm();
     } else {
-      setSaved(false);
       setSaving(false)
+      setSaved(false);
       form = setForm();
     }
   }
-
   if (saved) {
     return (
       <div className="min-h-[calc(100vh-56px)] flex items-center justify-center">
@@ -181,8 +182,8 @@ export default function CreateBlog() {
               <label style={labelStyle}>Cover Image URL</label>
               <input
                 type="url"
-                value={form.coverImage}
-                onChange={e => handleChange('coverImage', e.target.value)}
+                value={form.cover_image_url}
+                onChange={e => handleChange('cover_image_url', e.target.value)}
                 placeholder="https://images.unsplash.com/..."
                 style={{ ...inputStyle, marginTop: '0.4rem' }}
                 onFocus={e => (e.currentTarget.style.borderColor = 'var(--primary)')}
@@ -192,8 +193,8 @@ export default function CreateBlog() {
             <div>
               <label style={labelStyle}>Read Time</label>
               <input
-                value={form.readTime}
-                onChange={e => handleChange('readTime', e.target.value)}
+                value={form.read_time}
+                onChange={e => handleChange('read_time', e.target.value)}
                 placeholder="8 min"
                 style={{ ...inputStyle, marginTop: '0.4rem' }}
                 onFocus={e => (e.currentTarget.style.borderColor = 'var(--primary)')}
@@ -238,7 +239,7 @@ export default function CreateBlog() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => { handleChange('published', !form.published), console.log(form.published) }}
+              onClick={() => { handleChange('published', !form.published)}}
               style={{
                 width: 36,
                 height: 20,

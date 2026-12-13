@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate} from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
 const staticProjects = [
   {
@@ -22,18 +22,22 @@ const skills = [
 ]
 
 export default function Portfolio() {
+  const [searchQuery, setSearchQuery] = useState('');
+  var filteredProjects = [];
   const navigate = useNavigate()
   const [projects, setProjects] = useState([])
-  useEffect(()=>{
-    async function fetchProjects(){
-        const _projects = await fetch('api/get-projects/').then(res=>res.json());
-        console.log(_projects);
-        if(_projects.ok){
-          setProjects(_projects.projects);
-        }
+
+  useEffect(() => {
+    async function fetchProjects() {
+      const _projects = await fetch('api/projects/').then(res => res.json());
+      if (_projects.ok) {
+        setProjects(_projects.projects);
+      }
     }
     fetchProjects()
-  }, [])
+  }, []);
+
+  filteredProjects = searchQuery.length < 1 ? projects.toReversed() : projects.filter(project=>project.title.toString().toLowerCase().includes(searchQuery));
   return (
     <div>
       <section className="max-w-6xl mx-auto px-6 pt-20 pb-16">
@@ -112,9 +116,14 @@ export default function Portfolio() {
       {/* Projects */}
       <section id="projects" className="max-w-6xl mx-auto px-6 py-16">
         <div className="flex items-baseline justify-between mb-10">
-          <h2 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono-custom)', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--muted-foreground)' }}>
-            Featured Projects
-          </h2>
+          <div className=''>
+            <h2 style={{ fontSize: '0.7rem', fontFamily: 'var(--font-mono-custom)', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--muted-foreground)' }}>
+              Featured Projects
+            </h2>
+            <input placeholder='Search' className=' py-1 px-1 border border-green-800 rounded-lg text-white focus:outline-none' type="text" name="" id=""
+              onChange={(e) => setSearchQuery(e.target.value.toLowerCase())}
+            />
+          </div>
           <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--muted-foreground)' }}>{projects.length} projects</span>
         </div>
 
@@ -143,32 +152,32 @@ export default function Portfolio() {
                 </div>
               </div>
             </div>
-          )): 
-          projects.map(proj => (
-            <div
-              key={proj.id}
-              style={{ background: 'var(--card)', cursor: 'pointer', transition: 'background 0.15s' }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'var(--secondary)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'var(--card)')}
-            >
-              <div style={{ height: '200px', overflow: 'hidden', background: 'var(--secondary)' }}>
-                <img src={proj.img} alt={proj.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.7 }} />
-              </div>
-              <div style={{ padding: '1.25rem' }}>
-                <div className="flex items-center justify-between mb-2">
-                  <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.62rem', letterSpacing: '0.1em', color: 'var(--primary)', textTransform: 'uppercase' }}>{proj.status}</span>
-                  <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.62rem', color: 'var(--muted-foreground)' }}>{proj.year}</span>
+          )) :
+            filteredProjects.map(proj => (
+              <div
+                key={proj.id}
+                style={{ background: 'var(--card)', cursor: 'pointer', transition: 'background 0.15s' }}
+                onMouseEnter={e => (e.currentTarget.style.background = 'var(--secondary)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'var(--card)')}
+              >
+                <div style={{ height: '200px', overflow: 'hidden', background: 'var(--secondary)' }}>
+                  <img src={proj.img} alt={proj.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.7 }} />
                 </div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem', letterSpacing: '-0.01em' }}>{proj.title}</h3>
-                <p style={{ fontSize: '0.82rem', color: 'var(--secondary-foreground)', lineHeight: 1.6, marginBottom: '1rem' }}>{proj.desc}</p>
-                <div className="flex gap-1.5 flex-wrap">
-                  {proj.tech.map(t => (
-                    <span key={t} style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--muted-foreground)', border: '1px solid var(--border)', padding: '1px 6px' }}>{t}</span>
-                  ))}
+                <div style={{ padding: '1.25rem' }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.62rem', letterSpacing: '0.1em', color: 'var(--primary)', textTransform: 'uppercase' }}>{proj.status}</span>
+                    <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.62rem', color: 'var(--muted-foreground)' }}>{proj.year}</span>
+                  </div>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem', letterSpacing: '-0.01em' }}>{proj.title}</h3>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--secondary-foreground)', lineHeight: 1.6, marginBottom: '1rem' }}>{proj.desc}</p>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {proj.tech.map(t => (
+                      <span key={t} style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--muted-foreground)', border: '1px solid var(--border)', padding: '1px 6px' }}>{t}</span>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            ))
           }
         </div>
       </section>

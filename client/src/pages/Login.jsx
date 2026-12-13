@@ -15,15 +15,26 @@ export default function Login() {
       setError('All fields required.')
       return
     }
-    setLoading(true)
-    const params = new URLSearchParams({email:email, password:password})
-    const response = await fetch(`/api/login?${params}`).then(res=>res.json());
-      setLoading(false)
-      if (response.ok) {
-        navigate('/admin')
-      } else {
-        setError('Invalid credentials.')
+    const token = localStorage.getItem('token');
+    // setLoading(true)
+    const query = new URLSearchParams({ email: email, password: password })
+    const response = await fetch(`/api/login/?${query}`,
+      {
+        method: "GET",
+        headers: {
+          "authorization": `Bearer ${token}`
+        }
       }
+    ).then(res => res.json());
+    setLoading(true)
+    if (response.ok) {
+      localStorage.setItem("token", response.token)
+      navigate('/admin');
+      setLoading(false);
+    } else {
+      setError('Invalid credentials.')
+      setLoading(false);
+    }
   }
 
   return (

@@ -1,78 +1,27 @@
-import express, { response } from 'express';
-import { urlencoded } from 'express';
-import cors from 'cors';
-import bcrypt from 'bcrypt';
-import routes from './routes.js';
+// import dotenv from 'dotenv';
+// dotenv.config();
 
-import {
-    getAdmin,
-    createProject, 
-    getProjects, 
-    createPost,
-    getPosts, 
-    // getBlogRecords 
-} from './database_controller.js';
+import express from 'express';
+import cors from 'cors'
 
 
-const port = process.env.PORT || 3000;
+import loginRouter  from './routes/login_route.js';
+import projectRouter  from './routes/project_route.js';
+import postRouter from './routes/post_route.js';
+import errorHandler from './middleware/error_handler.js';
+
 const app = express();
+const port = process.env.SERVER_PORT || 3000;
 app.use(cors());
-app.use(urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(errorHandler)
 
 
-app.get('/login', async (req, res) => {
-    const { email, password } = req.query;
-    const user = await getAdmin(`${email}`)
-    const _isMatch = await bcrypt.compareSync(password, user.password)
-    _isMatch ? res.json({ 'ok': true, 'status': 201, 'user': user.email }) :
-        res.json({ 'ok': false, 'status': 401, 'message': 'incorrect email or password' });
-});
-
-app.post('/create-project', async (req, res) => {
-    const {
-        title,
-        description,
-        long_desc,
-        live_url,
-        repo_url,
-        year,
-        status,
-        featured,
-        image_url,
-        tech } = req.body;
-    const response = await createProject(
-        title,
-        description,
-        long_desc,
-        live_url,
-        repo_url,
-        year,
-        status,
-        featured,
-        image_url,
-        JSON.stringify(tech));
-        response.ok ? res.json({ 'statusCode': 201, 'ok': true, 'insertId': response.insertId }) : res.json({ 'statusCode': 501, 'ok': false });
-});
-
-app.get('/get-projects', async (req, res) => {
-    const response = await getProjects();
-    return response.ok ? res.json({ 'statusCode': 201, 'ok': true, 'projects': response.projects }) : res.json({ 'statusCode': 404, 'ok': false, 'message': response.message })
-});
-
-
-app.post('/create-post', async (req, res) => {
-    const { title, excerpt, content, coverImage, readTime, published, tags } = req.body;
-    const response = await createPost(title, excerpt, content, coverImage, readTime, JSON.stringify(tags), published);
-    return response.ok ? res.json({ 'statusCode': 201, 'ok': true, 'insertId': response.insertId }) : res.json({ 'statusCode': 501, 'ok': false, 'message': response.message })
-});
-
-app.get('/get-posts', async (req, res) => {
-    const response = await getPosts();
-    return response.ok ? res.send({ 'ok': true, 'statusCode': 201, 'posts':response.posts}) :
-        res.json({ 'ok': false, 'statusCode': 401, 'message': response.message })
-})
-
+app.use('/login', loginRouter);
+app.use('/projects', projectRouter);
+app.use('/posts', postRouter);
+// app.use('/get-posts', postRouter);
 
 
 app.listen(port, () => {

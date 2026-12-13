@@ -8,7 +8,7 @@ const staticStats = [
   { label: 'Avg Read Time', value: '9.4m', delta: '-0.3 vs last month', up: false },
 ]
 
-const recentProjects = [
+const staticProjects = [
   { title: 'Distributed Cache Engine', status: 'Production', views: 1420, tech: "React Node, JS, Python", year: '2026-07-01' },
   { title: 'ML Pipeline Orchestrator', status: 'Production', views: 980, tech: "React Node, JS, Python", year: '2026-06-15' },
   { title: 'Real-time Collaboration SDK', status: 'Open Source', views: 2100, tech: "React Node, JS, Python", year: '2026-05-30' },
@@ -54,22 +54,22 @@ export default function AdminDashboard() {
   useEffect(() => {
     async function fetchData() {
       const [getProjectsResponse, getPostsResponse] = await Promise.all([
-        fetch('/api/get-projects/'),
-        fetch('/api/get-posts/'),
+        fetch('/api/projects/'),
+        fetch('/api/posts/'),
       ]);
       try {
         setLoading(true);
-        const _projects = await getProjectsResponse.json();
-        const _posts = await getPostsResponse.json();
-        if (_projects.statusCode === 201) {
-          setProjects(_projects.projects);
+        if (getProjectsResponse.status === 200) {
+          const data = await getProjectsResponse.json();
+          setProjects(data.projects);
           setProjectCount(projects.length)
         }
-        if(_posts.statusCode === 201){
-          setPosts(_posts.posts);
+        if (getPostsResponse.status === 200) {
+          const data = await getPostsResponse.json();
+          setPosts(data.posts);
           setPostCount(posts.length);
-        
-        }        
+
+        }
       } catch (err) {
         setError('Failed to load');
       }
@@ -79,7 +79,6 @@ export default function AdminDashboard() {
     }
     fetchData();
   }, []);
-
 
   return (
 
@@ -94,12 +93,18 @@ export default function AdminDashboard() {
           <p style={{ color: 'var(--muted-foreground)', fontSize: '0.8rem', marginTop: '0.25rem', fontFamily: 'var(--font-mono-custom)' }}>
             Last login:{lastLogin}
           </p>
+          <ul style={{ display: 'flex', flexDirection: 'row' }}>
+            {
+              ['projects', 'posts', 'activity'].map((l, i)=>(<a className='mr-3 text-green-800 hover:text-gray-400' href={`#${l}`} key={i}>{l}</a>))
+              
+            }
+          </ul>
         </div>
         <div className="flex gap-2 flex-wrap">
           <button onClick={() => navigate('/admin/create-project')} style={primaryBtn}>
             + New Project
           </button>
-          <button onClick={() => navigate('/admin/create-blog')} style={secondaryBtn}>
+          <button onClick={() => navigate('/admin/create-post')} style={secondaryBtn}>
             + New Post
           </button>
           <button
@@ -126,7 +131,7 @@ export default function AdminDashboard() {
 
       <div className="grid md:grid-cols-3 gap-px mt-px" style={{ background: 'var(--border)' }}>
         {/* Projects table */}
-        <div style={{ background: 'var(--card)', gridColumn: 'span 2' }}>
+        <div id='projects' style={{ background: 'var(--card)', gridColumn: 'span 3' }}>
           <div style={{ borderBottom: '1px solid var(--border)', padding: '0.875rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', letterSpacing: '0.1em', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Projects</span>
             <button onClick={() => navigate('/admin/create-project')} style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', letterSpacing: '0.08em' }}>
@@ -142,10 +147,11 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody>
-              {projects.length < 1 ? (recentProjects.map((p, i) => {
-               return  <tr key={i} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.12s', cursor: 'pointer' }}
+              {projects.length < 1 ? (staticProjects.map((p, i) => {
+                return <tr key={i} style={{ borderBottom: '1px solid var(--border)', transition: 'background 0.12s', cursor: 'pointer' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'var(--secondary)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                  onContextMenu={e => (e.target.style.background = 'black')}
                 >
                   <td style={{ padding: '0.75rem 1.25rem', fontSize: '0.82rem', fontWeight: 500 }}>{p.title}</td>
                   <td style={{ padding: '0.75rem 1.25rem' }}>
@@ -174,8 +180,8 @@ export default function AdminDashboard() {
                       ● {p.status}
                     </span>
                   </td>
-                    <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>
-                    {p.views<1? '-': p.views}
+                  <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>
+                    {p.views < 1 ? '-' : p.views}
                   </td>
                   <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>
                     {p.tech.toLocaleString()}
@@ -188,29 +194,12 @@ export default function AdminDashboard() {
             </tbody>
           </table>
         </div>
-
-        {/* Activity log */}
-        <div style={{ background: 'var(--card)' }}>
-          <div style={{ borderBottom: '1px solid var(--border)', padding: '0.875rem 1.25rem' }}>
-            <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', letterSpacing: '0.1em', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Activity Log</span>
-          </div>
-          <div style={{ padding: '0.75rem' }}>
-            {activityLog.map((a, i) => (
-              <div key={i} style={{ padding: '0.75rem', borderBottom: i < activityLog.length - 1 ? '1px solid var(--border)' : 'none' }}>
-                <div style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--primary)', letterSpacing: '0.06em', marginBottom: '0.2rem' }}>{a.event}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--secondary-foreground)', marginBottom: '0.3rem', lineHeight: 1.4 }}>{a.detail}</div>
-                <div style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', color: 'var(--muted-foreground)' }}>{a.time}</div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
-
       {/* Blog posts table */}
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', marginTop: '1px' }}>
+      <div id='posts' style={{ background: 'var(--card)', border: '1px solid var(--border)', marginTop: '1px' }}>
         <div style={{ borderBottom: '1px solid var(--border)', padding: '0.875rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', letterSpacing: '0.1em', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Blog Posts</span>
-          <button onClick={() => navigate('/admin/create-blog')} style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', letterSpacing: '0.08em' }}>
+          <button onClick={() => navigate('/admin/create-post')} style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', color: 'var(--primary)', background: 'none', border: 'none', cursor: 'pointer', letterSpacing: '0.08em' }}>
             + New Post
           </button>
         </div>
@@ -223,14 +212,14 @@ export default function AdminDashboard() {
             </tr>
           </thead>
           <tbody>
-            {posts.length < 1 ? posts.map((p, i) => (
-             <tr key={i} style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', transition: 'background 0.12s' }}
+            {posts.length < 1 ? recentPosts.map((p, i) => (
+              <tr key={i} style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', transition: 'background 0.12s' }}
                 onMouseEnter={e => (e.currentTarget.style.background = 'var(--secondary)')}
                 onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
               >
                 <td style={{ padding: '0.75rem 1.25rem', fontSize: '0.82rem', fontWeight: 500 }}>{p.title}</td>
                 <td style={{ padding: '0.75rem 1.25rem' }}>
-                  <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', letterSpacing: '0.06em', color: statusColor[p.published] || 'var(--muted-foreground)' }}>
+                  <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', letterSpacing: '0.06em', color: statusColor[p.status] || 'var(--muted-foreground)' }}>
                     ● {p.status}
                   </span>
                 </td>
@@ -250,30 +239,49 @@ export default function AdminDashboard() {
               >
                 <td style={{ padding: '0.75rem 1.25rem', fontSize: '0.82rem', fontWeight: 500 }}>{p.title}</td>
                 <td style={{ padding: '0.75rem 1.25rem' }}>
-                  <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', letterSpacing: '0.06em', color: statusColor[p.published] || 'var(--muted-foreground)' }}>
-                    ● {p.status}
+                  <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', letterSpacing: '0.06em', color: `${p.status === '1' ? statusColor.Published : statusColor.Draft}` || 'var(--muted-foreground)' }}>
+                    ● {p.status === '1' ? "Published" : "Draft"}
                   </span>
                 </td>
                 <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>
                   {p.views > 0 ? p.views.toLocaleString() : '—'}
                 </td>
-                <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--muted-foreground)' }}>{p.year}</td>
+                {/* <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--muted-foreground)' }}>{p.dateCreated}</td> */}
+                <td style={{ padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>
+                  {p.year}
+                </td>
+                {/* <td style={{ backgroundColor:'red', padding: '0.75rem 1.25rem', fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--muted-foreground)' }}>{p.dateCreated}</td> */}
               </tr>
             ))}
           </tbody>
         </table>
+        {/* Activity log */}
+        <div id='activity' style={{ background: 'var(--card)' }}>
+          <div style={{ borderBottom: '1px solid var(--border)', padding: '0.875rem 1.25rem' }}>
+            <span style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', letterSpacing: '0.1em', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Activity Log</span>
+          </div>
+          <div style={{ padding: '0.75rem' }}>
+            {activityLog.map((a, i) => (
+              <div key={i} style={{ padding: '0.75rem', borderBottom: i < activityLog.length - 1 ? '1px solid var(--border)' : 'none' }}>
+                <div style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.65rem', color: 'var(--primary)', letterSpacing: '0.06em', marginBottom: '0.2rem' }}>{a.event}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--secondary-foreground)', marginBottom: '0.3rem', lineHeight: 1.4 }}>{a.detail}</div>
+                <div style={{ fontFamily: 'var(--font-mono-custom)', fontSize: '0.6rem', color: 'var(--muted-foreground)' }}>{a.time}</div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Quick links */}
       <div className="grid grid-cols-3 gap-2 mt-4">
         {[
-          { label: 'View Portfolio', to: '/', icon: '↗' },
+          { label: 'View Portfolio', to: '/', icon: '↗', },
           { label: 'View Blog', to: '/blog', icon: '↗' },
-          { label: 'Sign Out', to: '/login', icon: '→' },
-        ].map(({ label, to, icon }) => (
+          { label: 'Sign Out', to: '/login', icon: '→', action: true },
+        ].map(({ label, to, icon, action }) => (
           <button
             key={label}
-            onClick={() => navigate(to)}
+            onClick={() => { navigate(to), action ? localStorage.removeItem("token") : '' }}
             style={ghostBtn}
           >
             {icon} {label}

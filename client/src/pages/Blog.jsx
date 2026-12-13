@@ -42,7 +42,7 @@ export default function Blog() {
   const [posts, setPosts] = useState([]);
   useEffect(() => {
     async function fetchPosts() {
-      const _posts = await fetch('/api/get-posts/').then(res => res.json());
+      const _posts = await fetch('/api/posts/').then(res => res.json());
       try {
         if (_posts.ok) {
           setPosts(_posts.posts);
@@ -53,6 +53,7 @@ export default function Blog() {
     }
     fetchPosts()
   }, [])
+
 
   const allTags = Array.from(new Set(posts.length > 0 ? posts.flatMap(p => p.tags) : recentPosts.flatMap(p => p.tags)))
   filtered = selectedTag ?

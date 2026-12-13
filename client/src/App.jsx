@@ -5,8 +5,8 @@ import Blog from './pages/Blog'
 import Login from './pages/Login'
 import AdminDashboard from './pages/AdminDashboard'
 import CreateProject from './pages/CreateProject'
-import CreateBlog from './pages/CreateBlog'
 import { ViewBlog } from './pages/ViewBlog'
+import CreatePost from './pages/CreatePost';
 
 function AdminLayout({ children }) {
   return (
@@ -43,8 +43,8 @@ export default function App() {
           element={<AdminLayout><CreateProject /></AdminLayout>}
         />
         <Route
-          path="/admin/create-blog"
-          element={<AdminLayout><CreateBlog /></AdminLayout>}
+          path="/admin/create-post"
+          element={<AdminLayout><CreatePost/></AdminLayout>}
         />
       </Routes>
     </BrowserRouter>
